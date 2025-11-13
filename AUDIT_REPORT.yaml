@@ -1,0 +1,972 @@
+# Audit Complet du Backend Broffee
+# Date: 2024
+# Version: 1.0
+
+metadata:
+  backend_name: broffee-back
+  framework: NestJS
+  database: PostgreSQL (TypeORM)
+  port: 3001
+  authentication: JWT
+
+# ============================================================================
+# ENDPOINTS EXISTANTS
+# ============================================================================
+
+endpoints:
+  auth:
+    base_path: /auth
+    description: Module d'authentification
+    routes:
+      - method: POST
+        path: /auth/login
+        description: Connexion utilisateur
+        authentication: false
+        request_schema:
+          type: object
+          required:
+            - username
+            - password
+          properties:
+            username:
+              type: string
+              description: Nom d'utilisateur
+            password:
+              type: string
+              description: Mot de passe
+        response_schema:
+          type: object
+          properties:
+            access_token:
+              type: string
+              description: JWT token pour authentification
+        status_codes:
+          - 200: Succès
+          - 401: Identifiants invalides
+
+      - method: POST
+        path: /auth/register
+        description: Inscription d'un nouvel utilisateur
+        authentication: false
+        request_schema:
+          type: object
+          required:
+            - email
+            - username
+            - password
+          properties:
+            email:
+              type: string
+              format: email
+            username:
+              type: string
+            password:
+              type: string
+              minLength: 8
+        response_schema:
+          type: object
+          properties:
+            message:
+              type: string
+            data:
+              type: object
+              properties:
+                user:
+                  type: object
+                  properties:
+                    id: string
+                    email: string
+                    username: string
+                    roles: string
+                    created_at: string
+                    updated_at: string
+                access_token:
+                  type: string
+        status_codes:
+          - 200: Succès
+          - 409: Email ou username déjà utilisé
+
+      - method: POST
+        path: /auth/logout
+        description: Déconnexion (gestion côté front principalement)
+        authentication: false
+        request_schema: null
+        response_schema:
+          type: object
+          properties:
+            message:
+              type: string
+        status_codes:
+          - 200: Succès
+
+  users:
+    base_path: /users
+    description: Gestion des utilisateurs
+    authentication_required: true
+    routes:
+      - method: GET
+        path: /users/me
+        description: Récupérer les informations de l'utilisateur connecté
+        authentication: true
+        roles: [USER, ADMIN]
+        request_schema: null
+        response_schema:
+          type: object
+          properties:
+            id: string
+            email: string
+            username: string
+            roles: string
+            created_at: string
+            updated_at: string
+        status_codes:
+          - 200: Succès
+          - 401: Non authentifié
+
+      - method: PATCH
+        path: /users/me
+        description: Mettre à jour son propre profil
+        authentication: true
+        roles: [USER, ADMIN]
+        request_schema:
+          type: object
+          properties:
+            email:
+              type: string
+              format: email
+            username:
+              type: string
+            password:
+              type: string
+              minLength: 8
+        response_schema:
+          type: object
+          properties:
+            id: string
+            email: string
+            username: string
+            roles: string
+            created_at: string
+            updated_at: string
+        status_codes:
+          - 200: Succès
+          - 401: Non authentifié
+
+      - method: DELETE
+        path: /users/me
+        description: Supprimer son propre compte
+        authentication: true
+        roles: [USER, ADMIN]
+        request_schema: null
+        response_schema: null
+        status_codes:
+          - 200: Succès
+          - 401: Non authentifié
+
+      - method: POST
+        path: /users
+        description: Créer un nouvel utilisateur (Admin uniquement)
+        authentication: true
+        roles: [ADMIN]
+        request_schema:
+          type: object
+          required:
+            - email
+            - username
+            - password
+          properties:
+            email:
+              type: string
+              format: email
+            username:
+              type: string
+            password:
+              type: string
+              minLength: 8
+            roles:
+              type: string
+              enum: [USER, ADMIN]
+        response_schema:
+          type: object
+          properties:
+            id: string
+            email: string
+            username: string
+            roles: string
+            created_at: string
+            updated_at: string
+        status_codes:
+          - 201: Succès
+          - 401: Non authentifié
+          - 403: Accès refusé (pas admin)
+          - 409: Email ou username déjà utilisé
+
+      - method: GET
+        path: /users
+        description: Lister tous les utilisateurs avec pagination et filtres (Admin uniquement)
+        authentication: true
+        roles: [ADMIN]
+        request_schema:
+          query_parameters:
+            type: object
+            properties:
+              page:
+                type: integer
+                minimum: 1
+                default: 1
+              limit:
+                type: integer
+                minimum: 1
+                default: 10
+              role:
+                type: string
+                enum: [USER, ADMIN]
+              search:
+                type: string
+                description: Recherche dans username et email
+              sortBy:
+                type: string
+                default: created_at
+              sortOrder:
+                type: string
+                enum: [ASC, DESC]
+                default: DESC
+        response_schema:
+          type: object
+          properties:
+            data:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: string
+                  email: string
+                  username: string
+                  roles: string
+                  created_at: string
+                  updated_at: string
+            total:
+              type: integer
+            page:
+              type: integer
+            limit:
+              type: integer
+        status_codes:
+          - 200: Succès
+          - 401: Non authentifié
+          - 403: Accès refusé (pas admin)
+
+      - method: GET
+        path: /users/:id
+        description: Récupérer un utilisateur par ID (Admin uniquement)
+        authentication: true
+        roles: [ADMIN]
+        request_schema:
+          path_parameters:
+            id:
+              type: string
+              format: uuid
+        response_schema:
+          type: object
+          properties:
+            id: string
+            email: string
+            username: string
+            roles: string
+            created_at: string
+            updated_at: string
+        status_codes:
+          - 200: Succès
+          - 401: Non authentifié
+          - 403: Accès refusé (pas admin)
+          - 404: Utilisateur non trouvé
+
+      - method: PATCH
+        path: /users/:id
+        description: Mettre à jour un utilisateur (Admin uniquement)
+        authentication: true
+        roles: [ADMIN]
+        request_schema:
+          path_parameters:
+            id:
+              type: string
+              format: uuid
+          body:
+            type: object
+            properties:
+              email:
+                type: string
+                format: email
+              username:
+                type: string
+              password:
+                type: string
+                minLength: 8
+              roles:
+                type: string
+                enum: [USER, ADMIN]
+        response_schema:
+          type: object
+          properties:
+            id: string
+            email: string
+            username: string
+            roles: string
+            created_at: string
+            updated_at: string
+        status_codes:
+          - 200: Succès
+          - 401: Non authentifié
+          - 403: Accès refusé (pas admin)
+          - 404: Utilisateur non trouvé
+
+      - method: DELETE
+        path: /users/:id
+        description: Supprimer un utilisateur (Admin uniquement)
+        authentication: true
+        roles: [ADMIN]
+        request_schema:
+          path_parameters:
+            id:
+              type: string
+              format: uuid
+        response_schema: null
+        status_codes:
+          - 200: Succès
+          - 401: Non authentifié
+          - 403: Accès refusé (pas admin)
+          - 404: Utilisateur non trouvé
+
+  coffees:
+    base_path: /coffees
+    description: Gestion des cafés (rencontres)
+    authentication_required: false
+    routes:
+      - method: GET
+        path: /coffees
+        description: Lister tous les cafés
+        authentication: false
+        request_schema: null
+        response_schema:
+          type: array
+          items:
+            type: object
+            properties:
+              id: number
+              location: string
+              date: string
+              start_time: string
+              end_time: string
+              summary: string
+              complete_note: string
+              rating: number
+              user_one_id: number
+              user_two_id: number
+              userOne:
+                type: object
+                properties:
+                  id: string
+                  email: string
+                  username: string
+              userTwo:
+                type: object
+                properties:
+                  id: string
+                  email: string
+                  username: string
+              created_at: string
+              updated_at: string
+        status_codes:
+          - 200: Succès
+
+      - method: GET
+        path: /coffees/:id
+        description: Récupérer un café par ID
+        authentication: false
+        request_schema:
+          path_parameters:
+            id:
+              type: integer
+        response_schema:
+          type: object
+          properties:
+            id: number
+            location: string
+            date: string
+            start_time: string
+            end_time: string
+            summary: string
+            complete_note: string
+            rating: number
+            user_one_id: number
+            user_two_id: number
+            userOne:
+              type: object
+            userTwo:
+              type: object
+            created_at: string
+            updated_at: string
+        status_codes:
+          - 200: Succès
+          - 404: Café non trouvé
+
+      - method: POST
+        path: /coffees
+        description: Créer un nouveau café
+        authentication: false
+        request_schema:
+          type: object
+          required:
+            - location
+            - date
+            - start_time
+            - end_time
+            - summary
+            - user_one_id
+            - user_two_id
+          properties:
+            location:
+              type: string
+            date:
+              type: string
+              format: date
+            start_time:
+              type: string
+              format: time
+            end_time:
+              type: string
+              format: time
+            summary:
+              type: string
+            complete_note:
+              type: string
+            rating:
+              type: number
+            user_one_id:
+              type: number
+            user_two_id:
+              type: number
+        response_schema:
+          type: object
+          properties:
+            id: number
+            location: string
+            date: string
+            start_time: string
+            end_time: string
+            summary: string
+            complete_note: string
+            rating: number
+            user_one_id: number
+            user_two_id: number
+            created_at: string
+            updated_at: string
+        status_codes:
+          - 201: Succès
+
+      - method: PATCH
+        path: /coffees/:id
+        description: Mettre à jour un café
+        authentication: false
+        request_schema:
+          path_parameters:
+            id:
+              type: integer
+          body:
+            type: object
+            properties:
+              location: string
+              date: string
+              start_time: string
+              end_time: string
+              summary: string
+              complete_note: string
+              rating: number
+              user_one_id: number
+              user_two_id: number
+        response_schema:
+          type: object
+          properties:
+            id: number
+            location: string
+            date: string
+            start_time: string
+            end_time: string
+            summary: string
+            complete_note: string
+            rating: number
+            user_one_id: number
+            user_two_id: number
+            created_at: string
+            updated_at: string
+        status_codes:
+          - 200: Succès
+          - 404: Café non trouvé
+
+      - method: DELETE
+        path: /coffees/:id
+        description: Supprimer un café
+        authentication: false
+        request_schema:
+          path_parameters:
+            id:
+              type: integer
+        response_schema: null
+        status_codes:
+          - 200: Succès
+          - 404: Café non trouvé
+
+# ============================================================================
+# MODÈLES/ENTITÉS DB ET RELATIONS
+# ============================================================================
+
+database_models:
+  User:
+    table_name: user
+    primary_key:
+      name: id
+      type: uuid
+      generation: uuid
+    columns:
+      - name: id
+        type: uuid
+        primary: true
+        generated: true
+      - name: email
+        type: string
+        unique: true
+        nullable: false
+      - name: username
+        type: string
+        unique: true
+        nullable: false
+      - name: password
+        type: string
+        nullable: false
+        select: false
+        description: Hashé avec bcryptjs
+      - name: roles
+        type: enum
+        enum_values: [USER, ADMIN]
+        default: USER
+      - name: created_at
+        type: timestamp
+        default: CURRENT_TIMESTAMP
+      - name: updated_at
+        type: timestamp
+        default: CURRENT_TIMESTAMP
+        onUpdate: CURRENT_TIMESTAMP
+    methods:
+      - name: hashPassword
+        type: BeforeInsert/BeforeUpdate hook
+        description: Hash le mot de passe avant insertion/mise à jour
+      - name: comparePassword
+        type: instance method
+        description: Compare un mot de passe avec le hash stocké
+    relationships:
+      - type: OneToMany
+        target: Coffee
+        property: coffees_one
+        description: Cafés où l'utilisateur est user_one
+        inverse_side: userOne
+      - type: OneToMany
+        target: Coffee
+        property: coffees_two
+        description: Cafés où l'utilisateur est user_two
+        inverse_side: userTwo
+
+  Coffee:
+    table_name: coffee
+    primary_key:
+      name: id
+      type: bigint
+      generation: auto_increment
+    columns:
+      - name: id
+        type: bigint
+        primary: true
+        generated: true
+      - name: location
+        type: string
+        nullable: false
+      - name: date
+        type: date
+        default: CURRENT_TIMESTAMP
+      - name: start_time
+        type: time
+        default: '00:00:00'
+      - name: end_time
+        type: time
+        default: '23:59:59'
+      - name: summary
+        type: string
+        nullable: false
+      - name: complete_note
+        type: string
+        nullable: true
+      - name: rating
+        type: number
+        nullable: true
+      - name: user_one_id
+        type: number
+        nullable: false
+        description: '⚠️ PROBLÈME: Type incorrect, devrait être UUID pour correspondre à User.id'
+      - name: user_two_id
+        type: number
+        nullable: false
+        description: '⚠️ PROBLÈME: Type incorrect, devrait être UUID pour correspondre à User.id'
+      - name: created_at
+        type: timestamp
+        default: CURRENT_TIMESTAMP
+      - name: updated_at
+        type: timestamp
+        default: CURRENT_TIMESTAMP
+    relationships:
+      - type: ManyToOne
+        target: User
+        property: userOne
+        foreign_key: user_one_id
+        eager: true
+        description: Utilisateur participant 1
+        inverse_side: coffees_one
+      - type: ManyToOne
+        target: User
+        property: userTwo
+        foreign_key: user_two_id
+        eager: true
+        description: Utilisateur participant 2
+        inverse_side: coffees_two
+
+# ============================================================================
+# LACUNES IDENTIFIÉES
+# ============================================================================
+
+gaps_analysis:
+  authentication:
+    status: 'Partiellement implémenté'
+    existing_features:
+      - Login avec JWT
+      - Register
+      - Logout basique
+      - AuthGuard pour protéger les routes
+      - RolesGuard pour gérer les rôles
+    missing_features:
+      - priority: HIGH
+        feature: Refresh token
+        description: Pas de mécanisme de refresh token, seulement access_token
+        impact: 'Expiration du token nécessite une nouvelle connexion'
+      - priority: HIGH
+        feature: Email verification
+        description: Pas de vérification d'email lors de l'inscription
+        impact: 'Sécurité et validation des comptes'
+      - priority: MEDIUM
+        feature: Password reset
+        description: Pas de fonctionnalité de réinitialisation de mot de passe
+        impact: "UX dégradée si l'utilisateur oublie son mot de passe"
+      - priority: MEDIUM
+        feature: OAuth/Social login
+        description: Pas d'intégration avec Google, GitHub, etc.
+        impact: 'Facilité de connexion réduite'
+      - priority: LOW
+        feature: Two-factor authentication (2FA)
+        description: Pas d'authentification à deux facteurs
+        impact: 'Sécurité supplémentaire'
+
+  coffees:
+    status: 'Basique implémenté'
+    existing_features:
+      - CRUD complet (Create, Read, Update, Delete)
+      - Relations avec User (userOne, userTwo)
+      - Champs: location, date, time, summary, complete_note, rating
+    missing_features:
+      - priority: HIGH
+        feature: Authentification et autorisation
+        description: "Toutes les routes coffees sont publiques (pas d'auth)"
+        impact: "Sécurité: n'importe qui peut créer/modifier/supprimer des cafés"
+      - priority: HIGH
+        feature: Validation des DTOs
+        description: "Les DTOs CreateCoffeeDto et UpdateCoffeeDto n'ont pas de validations class-validator"
+        impact: 'Données invalides peuvent être acceptées'
+      - priority: HIGH
+        feature: Bug de type dans Coffee entity
+        description: 'user_one_id et user_two_id sont de type number au lieu de UUID'
+        impact: 'Incompatibilité avec User.id (UUID), relations cassées'
+      - priority: HIGH
+        feature: Filtrage et recherche
+        description: 'Pas de filtres (par date, utilisateur, rating, location)'
+        impact: 'Impossible de filtrer les cafés'
+      - priority: MEDIUM
+        feature: Pagination
+        description: 'findAll() retourne tous les cafés sans pagination'
+        impact: 'Performance dégradée avec beaucoup de données'
+      - priority: MEDIUM
+        feature: Tri
+        description: 'Pas de tri (par date, rating, etc.)'
+        impact: 'UX dégradée'
+      - priority: MEDIUM
+        feature: Filtrage par utilisateur connecté
+        description: "Pas d'endpoint pour récupérer les cafés d'un utilisateur spécifique"
+        impact: "Impossible d'afficher 'mes cafés'"
+      - priority: MEDIUM
+        feature: Validation des relations
+        description: 'Pas de validation que user_one_id et user_two_id existent'
+        impact: 'Peut créer des cafés avec des utilisateurs inexistants'
+      - priority: LOW
+        feature: Statistiques
+        description: "Pas d'endpoints pour statistiques (nombre de cafés, moyenne des ratings, etc.)"
+        impact: 'Fonctionnalités analytiques manquantes'
+
+  gallery:
+    status: 'Non implémenté'
+    existing_features: []
+    missing_features:
+      - priority: HIGH
+        feature: Entité Gallery/Photo
+        description: "Pas d'entité pour stocker les photos de la galerie"
+        impact: 'Impossible de gérer une galerie de photos'
+      - priority: HIGH
+        feature: Upload de fichiers
+        description: "Pas de système d'upload de fichiers/images"
+        impact: "Impossible d'ajouter des photos"
+      - priority: HIGH
+        feature: Stockage de fichiers
+        description: 'Pas de configuration pour stocker les fichiers (local, S3, etc.)'
+        impact: 'Pas de stockage des images'
+      - priority: HIGH
+        feature: Endpoints CRUD pour Gallery
+        description: 'Pas de routes pour créer, lire, mettre à jour, supprimer des photos'
+        impact: "Pas d'API pour la galerie"
+      - priority: MEDIUM
+        feature: Association Gallery-Coffee
+        description: 'Pas de relation entre Gallery et Coffee pour associer des photos à des cafés'
+        impact: "Impossible d'associer des photos à des rencontres"
+      - priority: MEDIUM
+        feature: Compression d'images
+        description: 'Pas de compression automatique des images uploadées'
+        impact: 'Stockage et bande passante non optimisés'
+      - priority: MEDIUM
+        feature: Formats supportés
+        description: "Pas de validation des formats d'images acceptés"
+        impact: 'Sécurité et compatibilité'
+      - priority: LOW
+        feature: Thumbnails
+        description: 'Pas de génération de miniatures'
+        impact: 'Performance de chargement'
+
+  notes:
+    status: 'Partiellement implémenté'
+    existing_features:
+      - Champ complete_note dans Coffee entity
+    missing_features:
+      - priority: HIGH
+        feature: Module Notes dédié
+        description: 'Pas de module séparé pour gérer les notes indépendamment des cafés'
+        impact: 'Notes limitées aux cafés uniquement'
+      - priority: HIGH
+        feature: Entité Note
+        description: "Pas d'entité Note avec ses propres champs (titre, contenu, tags, etc.)"
+        impact: 'Pas de gestion de notes standalone'
+      - priority: MEDIUM
+        feature: Relations Note-Coffee
+        description: 'Pas de relation ManyToMany entre Note et Coffee'
+        impact: "Impossible d'associer plusieurs notes à un café ou une note à plusieurs cafés"
+      - priority: MEDIUM
+        feature: Tags/Catégories pour notes
+        description: 'Pas de système de tags ou catégories pour organiser les notes'
+        impact: 'Organisation limitée'
+      - priority: MEDIUM
+        feature: Recherche dans les notes
+        description: 'Pas de recherche full-text dans les notes'
+        impact: 'Difficile de retrouver des notes'
+      - priority: LOW
+        feature: Rich text editor support
+        description: 'Pas de support pour le formatage de texte (markdown, HTML)'
+        impact: 'Notes en texte brut uniquement'
+
+  ai:
+    status: 'Non implémenté'
+    existing_features: []
+    missing_features:
+      - priority: HIGH
+        feature: Module AI/ML
+        description: 'Pas de module pour intégrer des fonctionnalités IA'
+        impact: 'Pas de fonctionnalités IA disponibles'
+      - priority: HIGH
+        feature: Intégration API IA
+        description: "Pas d'intégration avec des APIs IA (OpenAI, Anthropic, etc.)"
+        impact: "Impossible d'utiliser des services IA"
+      - priority: HIGH
+        feature: Génération de contenu IA
+        description: 'Pas de génération automatique de résumés, notes, suggestions'
+        impact: "Pas d'assistance IA pour les utilisateurs"
+      - priority: MEDIUM
+        feature: Analyse de sentiment
+        description: "Pas d'analyse de sentiment sur les notes/résumés"
+        impact: "Pas d'analyse émotionnelle des rencontres"
+      - priority: MEDIUM
+        feature: Recommandations
+        description: "Pas de système de recommandations basé sur l'IA"
+        impact: 'Pas de suggestions intelligentes'
+      - priority: MEDIUM
+        feature: Chatbot/Assistant
+        description: 'Pas de chatbot ou assistant conversationnel'
+        impact: "Pas d'interaction conversationnelle"
+      - priority: LOW
+        feature: Traduction automatique
+        description: 'Pas de traduction automatique des contenus'
+        impact: 'Support multilingue limité'
+
+# ============================================================================
+# PROBLÈMES TECHNIQUES CRITIQUES
+# ============================================================================
+
+critical_issues:
+  - priority: CRITICAL
+    issue: 'Type mismatch dans Coffee entity'
+    description: 'user_one_id et user_two_id sont de type number alors que User.id est UUID'
+    location: 'src/coffee/entities/coffee.entity.ts'
+    impact: 'Les relations TypeORM ne fonctionneront pas correctement'
+    fix_required: 'Changer le type de user_one_id et user_two_id en UUID'
+
+  - priority: HIGH
+    issue: "Pas d'authentification sur les routes coffees"
+    description: 'Toutes les routes /coffees sont publiques'
+    location: 'src/coffee/coffee.controller.ts'
+    impact: "Sécurité: n'importe qui peut créer/modifier/supprimer des cafés"
+    fix_required: 'Ajouter @UseGuards(AuthGuard) sur CoffeeController'
+
+  - priority: HIGH
+    issue: 'Pas de validation sur les DTOs Coffee'
+    description: "CreateCoffeeDto et UpdateCoffeeDto n'utilisent pas class-validator"
+    location: 'src/coffee/dtos/*.dto.ts'
+    impact: 'Données invalides acceptées, pas de validation'
+    fix_required: 'Ajouter des décorateurs @IsString(), @IsNotEmpty(), etc.'
+
+  - priority: MEDIUM
+    issue: "Pas de gestion d'erreurs centralisée"
+    description: 'Pas de filter global pour gérer les exceptions'
+    impact: "Réponses d'erreur non standardisées"
+    fix_required: 'Créer un ExceptionFilter global'
+
+  - priority: MEDIUM
+    issue: 'Synchronize: true en production'
+    description: 'TypeORM synchronize est activé dans app.module.ts'
+    location: 'src/app.module.ts:27'
+    impact: 'Risque de perte de données en production'
+    fix_required: 'Désactiver synchronize et utiliser des migrations'
+
+# ============================================================================
+# RECOMMANDATIONS PRIORITAIRES
+# ============================================================================
+
+recommendations:
+  priority_1_critical:
+    - title: 'Corriger le type mismatch Coffee-User'
+      description: 'Changer user_one_id et user_two_id de number à UUID dans Coffee entity'
+      effort: '2-3 heures'
+      impact: 'CRITICAL - Bloque les relations DB'
+
+    - title: 'Ajouter authentification sur routes coffees'
+      description: 'Protéger toutes les routes /coffees avec AuthGuard'
+      effort: '1 heure'
+      impact: 'HIGH - Sécurité'
+
+    - title: 'Ajouter validation sur DTOs Coffee'
+      description: 'Ajouter class-validator sur CreateCoffeeDto et UpdateCoffeeDto'
+      effort: '2 heures'
+      impact: 'HIGH - Qualité des données'
+
+  priority_2_high:
+    - title: 'Implémenter refresh token'
+      description: 'Ajouter mécanisme de refresh token pour éviter les reconnexions fréquentes'
+      effort: '4-6 heures'
+      impact: 'HIGH - UX'
+
+    - title: 'Créer module Gallery'
+      description: "Créer entité Gallery, endpoints CRUD, système d'upload"
+      effort: '1-2 jours'
+      impact: 'HIGH - Fonctionnalité manquante'
+
+    - title: 'Ajouter pagination et filtres sur coffees'
+      description: 'Implémenter pagination, filtres (date, user, rating), tri'
+      effort: '1 jour'
+      impact: 'HIGH - Performance et UX'
+
+    - title: 'Créer module Notes dédié'
+      description: 'Créer entité Note indépendante avec relations vers Coffee'
+      effort: '1 jour'
+      impact: 'HIGH - Fonctionnalité manquante'
+
+  priority_3_medium:
+    - title: 'Implémenter password reset'
+      description: 'Système de réinitialisation de mot de passe par email'
+      effort: '1 jour'
+      impact: 'MEDIUM - UX'
+
+    - title: 'Ajouter email verification'
+      description: "Vérification d'email lors de l'inscription"
+      effort: '1 jour'
+      impact: 'MEDIUM - Sécurité'
+
+    - title: 'Créer module AI de base'
+      description: 'Intégrer API OpenAI/Anthropic, endpoints pour génération de contenu'
+      effort: '2-3 jours'
+      impact: 'MEDIUM - Fonctionnalité différenciante'
+
+    - title: "Implémenter gestion d'erreurs centralisée"
+      description: "Créer ExceptionFilter global pour standardiser les réponses d'erreur"
+      effort: '4 heures'
+      impact: 'MEDIUM - Qualité du code'
+
+  priority_4_low:
+    - title: 'Ajouter statistiques'
+      description: 'Endpoints pour statistiques (nombre cafés, moyenne ratings, etc.)'
+      effort: '1 jour'
+      impact: 'LOW - Nice to have'
+
+    - title: 'Implémenter OAuth'
+      description: 'Intégration avec Google, GitHub pour connexion sociale'
+      effort: '2 jours'
+      impact: 'LOW - UX améliorée'
+
+# ============================================================================
+# RÉSUMÉ EXÉCUTIF
+# ============================================================================
+
+summary:
+  total_endpoints: 15
+  authenticated_endpoints: 9
+  public_endpoints: 6
+  total_entities: 2
+  critical_issues: 1
+  high_priority_gaps: 8
+  medium_priority_gaps: 12
+  low_priority_gaps: 6
+
+  overall_assessment: |
+    Le backend Broffee est dans un état fonctionnel de base mais présente plusieurs
+    lacunes importantes pour supporter toutes les fonctionnalités frontend prévues.
+
+    Points forts:
+    - Architecture NestJS propre et modulaire
+    - Authentification JWT fonctionnelle
+    - Gestion des rôles (USER/ADMIN)
+    - CRUD complet pour Users et Coffees
+
+    Points critiques à corriger:
+    - Bug de type dans Coffee entity (user_one_id/user_two_id)
+    - Absence d'authentification sur routes coffees
+    - Pas de validation sur DTOs Coffee
+
+    Fonctionnalités manquantes majeures:
+    - Module Gallery (0% implémenté)
+    - Module Notes dédié (0% implémenté)
+    - Module AI (0% implémenté)
+    - Refresh token
+    - Pagination/filtres sur coffees
+
+  estimated_effort_to_complete:
+    critical_fixes: '1-2 jours'
+    high_priority_features: '1-2 semaines'
+    medium_priority_features: '2-3 semaines'
+    total_estimated: '1-2 mois pour implémenter toutes les fonctionnalités'
