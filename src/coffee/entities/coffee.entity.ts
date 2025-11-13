@@ -6,6 +6,7 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { User } from '../../user/entities/user.entity';
+import { UUID } from 'crypto';
 
 @Entity()
 export class Coffee {
@@ -33,11 +34,11 @@ export class Coffee {
   @Column({ nullable: true })
   rating: number;
 
-  @Column()
-  user_one_id: number;
+  @Column({ type: 'uuid' })
+  user_one_id: UUID;
 
-  @Column()
-  user_two_id: number;
+  @Column({ type: 'uuid' })
+  user_two_id: UUID;
 
   @Column({ default: () => 'CURRENT_TIMESTAMP' })
   created_at: Date;

@@ -1,3 +1,4 @@
+import { UUID } from 'crypto';
 export class CreateCoffeeParams {
   location: string;
   date: Date;
@@ -6,6 +7,6 @@ export class CreateCoffeeParams {
   summary: string;
   complete_note: string;
   rating: number;
-  user_one_id: number;
-  user_two_id: number;
+  user_one_id: UUID;
+  user_two_id: UUID;
 }
