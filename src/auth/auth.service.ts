@@ -10,6 +10,7 @@ import { Repository } from 'typeorm';
 import { UserService } from '../user/user.service';
 import { RegisterDto } from './dtos/register.dto';
 import { LoginDto } from './dtos/login.dto';
+import { UserRole } from '../common/enums/user-role.enum';
 
 @Injectable()
 export class AuthService {
@@ -19,11 +20,14 @@ export class AuthService {
     private userService: UserService,
   ) {}
 
-  async login(loginDto: LoginDto): Promise<{ access_token: string }> {
+  async login(loginDto: LoginDto): Promise<{
+    access_token: string;
+    user: { username: string; email: string; roles: UserRole };
+  }> {
     const { username, password } = loginDto;
     const user = await this.userRepository.findOne({
       where: { username },
-      select: ['id', 'username', 'roles', 'password'],
+      select: ['id', 'username', 'email', 'roles', 'password'],
     });
 
     if (!user || !(await user.comparePassword(password))) {
@@ -37,10 +41,23 @@ export class AuthService {
     };
     const access_token = await this.jwtService.signAsync(payload);
 
-    return { access_token };
+    return {
+      access_token,
+      user: {
+        username: user.username,
+        email: user.email,
+        roles: user.roles,
+      },
+    };
   }
 
-  async register(registerDto: RegisterDto): Promise<any> {
+  async register(registerDto: RegisterDto): Promise<{
+    message: string;
+    data: {
+      access_token: string;
+      user: { username: string; email: string; roles: UserRole };
+    };
+  }> {
     const { username, email } = registerDto;
 
     const existingUser = await this.userRepository.findOne({
@@ -58,12 +75,15 @@ export class AuthService {
     };
     const access_token = await this.jwtService.signAsync(payload);
 
-    const { password, ...userWithoutPassword } = user;
     return {
       message: 'User registered successfully.',
       data: {
-        user: userWithoutPassword,
         access_token,
+        user: {
+          username: user.username,
+          email: user.email,
+          roles: user.roles,
+        },
       },
     };
   }
