@@ -46,7 +46,7 @@ export class CoffeeService {
         search,
         sortBy = 'created_at',
         sortOrder = 'DESC',
-      } = coffeeQueryParamsDto;
+      } = coffeeQueryParamsDto || {};
 
       const qb = this.coffeeRespository.createQueryBuilder('coffee');
 
@@ -55,10 +55,10 @@ export class CoffeeService {
       });
 
       if (search) {
-        qb.andWhere(
-          '(coffee.title LIKE :search OR coffee.location LIKE :search OR coffee.summary LIKE :search)',
+        qb.where(
+          '(LOWER(coffee.title) LIKE LOWER(:search) OR LOWER(coffee.location) LIKE LOWER(:search) OR LOWER(coffee.summary) LIKE LOWER(:search))',
           {
-            search: `%${search}%`,
+            search: `%${search.trim()}%`,
           },
         );
       }
