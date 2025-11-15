@@ -20,6 +20,10 @@ export class CoffeeQueryParamsDto {
 
   @IsOptional()
   @IsString()
+  themes?: string;
+
+  @IsOptional()
+  @IsString()
   sortBy?: string;
 
   @IsOptional()
