@@ -16,7 +16,9 @@ export class CoffeeService {
 
   async findAll(): Promise<Coffee[]> {
     try {
-      return await this.coffeeRespository.find();
+      return await this.coffeeRespository.find({
+        relations: ['themes'],
+      });
     } catch (error) {
       throw error;
     }
@@ -24,7 +26,10 @@ export class CoffeeService {
 
   async findOne(id: number): Promise<Coffee> {
     try {
-      return await this.coffeeRespository.findOneOrFail({ where: { id } });
+      return await this.coffeeRespository.findOneOrFail({
+        where: { id },
+        relations: ['themes'],
+      });
     } catch (error) {
       throw error;
     }
@@ -44,23 +49,39 @@ export class CoffeeService {
         page = 1,
         limit = 8,
         search,
+        themes,
         sortBy = 'created_at',
         sortOrder = 'DESC',
       } = coffeeQueryParamsDto || {};
 
       const qb = this.coffeeRespository.createQueryBuilder('coffee');
 
-      qb.where('coffee.user_one_id = :userId OR coffee.user_two_id = :userId', {
-        userId,
-      });
+      if (themes) {
+        qb.innerJoinAndSelect('coffee.themes', 'themes');
+      } else {
+        qb.leftJoinAndSelect('coffee.themes', 'themes');
+      }
+
+      qb.where(
+        '(coffee.user_one_id = :userId OR coffee.user_two_id = :userId)',
+        {
+          userId,
+        },
+      );
 
       if (search) {
-        qb.where(
+        qb.andWhere(
           '(LOWER(coffee.title) LIKE LOWER(:search) OR LOWER(coffee.location) LIKE LOWER(:search) OR LOWER(coffee.summary) LIKE LOWER(:search))',
           {
             search: `%${search.trim()}%`,
           },
         );
+      }
+
+      if (themes) {
+        const themeSlugs = themes.split(',').map((slug) => slug.trim());
+        qb.andWhere('themes.slug IN (:...themeSlugs)', { themeSlugs });
+        qb.distinct(true);
       }
 
       qb.orderBy(`coffee.${sortBy}`, sortOrder);

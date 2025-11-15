@@ -9,6 +9,9 @@ export class Theme {
   @Column({ unique: true })
   name: string;
 
+  @Column({ unique: true })
+  slug: string;
+
   @ManyToMany(() => Coffee, (coffee) => coffee.themes)
   coffees: Coffee[];
 }
