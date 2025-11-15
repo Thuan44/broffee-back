@@ -8,6 +8,7 @@ import { CoffeeModule } from './coffee/coffee.module';
 import { Coffee } from './coffee/entities/coffee.entity';
 import { AuthModule } from './auth/auth.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { Theme } from './coffee/entities/theme.entity';
 
 @Module({
   imports: [
@@ -23,7 +24,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
         username: configService.get<string>('DATABASE_USERNAME'),
         password: configService.get<string>('DATABASE_PASSWORD'),
         database: configService.get<string>('DATABASE_NAME'),
-        entities: [User, Coffee],
+        entities: [User, Coffee, Theme],
         synchronize: true,
       }),
       inject: [ConfigService],

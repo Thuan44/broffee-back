@@ -1,6 +1,5 @@
-import { UUID } from 'crypto';
-
 export class CreateCoffeeDto {
+  title: string;
   location: string;
   date: Date;
   start_time: string;
@@ -8,6 +7,7 @@ export class CreateCoffeeDto {
   summary: string;
   complete_note: string;
   rating: number;
-  user_one_id: UUID;
-  user_two_id: UUID;
+  user_one_id: string;
+  user_two_id: string;
+  theme_ids?: number[];
 }

@@ -2,16 +2,21 @@ import {
   Column,
   Entity,
   JoinColumn,
+  JoinTable,
+  ManyToMany,
   ManyToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { User } from '../../user/entities/user.entity';
-import { UUID } from 'crypto';
+import { Theme } from './theme.entity';
 
 @Entity()
 export class Coffee {
   @PrimaryGeneratedColumn({ type: 'bigint' })
   id: number;
+
+  @Column({ default: 'Café quelconque' })
+  title: string;
 
   @Column()
   location: string;
@@ -35,10 +40,10 @@ export class Coffee {
   rating: number;
 
   @Column({ type: 'uuid' })
-  user_one_id: UUID;
+  user_one_id: string;
 
   @Column({ type: 'uuid' })
-  user_two_id: UUID;
+  user_two_id: string;
 
   @Column({ default: () => 'CURRENT_TIMESTAMP' })
   created_at: Date;
@@ -55,4 +60,13 @@ export class Coffee {
   @ManyToOne(() => User, (user) => user.coffees_two, { eager: true })
   @JoinColumn({ name: 'user_two_id' })
   userTwo: User;
+
+  // Many-to-many relationship with Theme
+  @ManyToMany(() => Theme, (theme) => theme.coffees, { eager: true })
+  @JoinTable({
+    name: 'coffee_themes',
+    joinColumn: { name: 'coffee_id', referencedColumnName: 'id' },
+    inverseJoinColumn: { name: 'theme_id', referencedColumnName: 'id' },
+  })
+  themes: Theme[];
 }

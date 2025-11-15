@@ -1,14 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Coffee } from './entities/coffee.entity';
+import { Theme } from './entities/theme.entity';
 import { CreateCoffeeParams } from './dtos/create-coffee-params.dto';
 import { UpdateCoffeeParamsDto } from './dtos/update-coffee-params.dto';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 
 @Injectable()
 export class CoffeeService {
   constructor(
     @InjectRepository(Coffee) private coffeeRespository: Repository<Coffee>,
+    @InjectRepository(Theme) private themeRepository: Repository<Theme>,
   ) {}
 
   async findAll(): Promise<Coffee[]> {
@@ -29,11 +31,20 @@ export class CoffeeService {
 
   async create(coffeeDetails: CreateCoffeeParams): Promise<Coffee> {
     try {
-      const newUser = this.coffeeRespository.create({
-        ...coffeeDetails,
+      const { theme_ids, ...coffeeData } = coffeeDetails;
+      const newCoffee = this.coffeeRespository.create({
+        ...coffeeData,
         created_at: new Date(),
       });
-      return await this.coffeeRespository.save(newUser);
+
+      if (theme_ids && theme_ids.length > 0) {
+        const themes = await this.themeRepository.findBy({
+          id: In(theme_ids),
+        });
+        newCoffee.themes = themes;
+      }
+
+      return await this.coffeeRespository.save(newCoffee);
     } catch (error) {
       throw error;
     }
@@ -44,14 +55,25 @@ export class CoffeeService {
     coffeeDetails: UpdateCoffeeParamsDto,
   ): Promise<Coffee> {
     try {
-      const results = await this.coffeeRespository.update(
-        { id },
-        { ...coffeeDetails },
-      );
-      if (!results.affected) {
-        throw new Error('Coffee not found');
+      const { theme_ids, ...coffeeData } = coffeeDetails;
+      const coffee = await this.coffeeRespository.findOneOrFail({
+        where: { id },
+        relations: ['themes'],
+      });
+
+      if (theme_ids !== undefined) {
+        if (theme_ids.length > 0) {
+          const themes = await this.themeRepository.findBy({
+            id: In(theme_ids),
+          });
+          coffee.themes = themes;
+        } else {
+          coffee.themes = [];
+        }
       }
-      return await this.coffeeRespository.findOneOrFail({ where: { id } });
+
+      Object.assign(coffee, coffeeData);
+      return await this.coffeeRespository.save(coffee);
     } catch (error) {
       throw error;
     }
