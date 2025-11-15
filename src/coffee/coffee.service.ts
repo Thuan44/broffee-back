@@ -5,6 +5,7 @@ import { Theme } from './entities/theme.entity';
 import { CreateCoffeeParams } from './dtos/create-coffee-params.dto';
 import { UpdateCoffeeParamsDto } from './dtos/update-coffee-params.dto';
 import { In, Repository } from 'typeorm';
+import { CoffeeQueryParamsDto } from './dtos/coffee-query-params.dto';
 
 @Injectable()
 export class CoffeeService {
@@ -24,6 +25,56 @@ export class CoffeeService {
   async findOne(id: number): Promise<Coffee> {
     try {
       return await this.coffeeRespository.findOneOrFail({ where: { id } });
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async findAllByUser(
+    userId: string,
+    coffeeQueryParamsDto?: CoffeeQueryParamsDto,
+  ): Promise<{
+    data: Coffee[];
+    total: number;
+    page: number;
+    limit: number;
+  }> {
+    try {
+      const {
+        page = 1,
+        limit = 8,
+        search,
+        sortBy = 'created_at',
+        sortOrder = 'DESC',
+      } = coffeeQueryParamsDto;
+
+      const qb = this.coffeeRespository.createQueryBuilder('coffee');
+
+      qb.where('coffee.user_one_id = :userId OR coffee.user_two_id = :userId', {
+        userId,
+      });
+
+      if (search) {
+        qb.andWhere(
+          '(coffee.title LIKE :search OR coffee.location LIKE :search OR coffee.summary LIKE :search)',
+          {
+            search: `%${search}%`,
+          },
+        );
+      }
+
+      qb.orderBy(`coffee.${sortBy}`, sortOrder);
+
+      qb.skip((page - 1) * limit).take(limit);
+
+      const [data, total] = await qb.getManyAndCount();
+
+      return {
+        data,
+        total,
+        page,
+        limit,
+      };
     } catch (error) {
       throw error;
     }

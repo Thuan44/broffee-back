@@ -52,9 +52,12 @@ export class UserController {
 
   @Get()
   @Roles(UserRole.ADMIN)
-  async findAllUsers(
-    @Query() userQueryParamsDto: UserQueryParamsDto,
-  ): Promise<any> {
+  async findAllUsers(@Query() userQueryParamsDto: UserQueryParamsDto): Promise<{
+    data: User[];
+    total: number;
+    page: number;
+    limit: number;
+  }> {
     return await this.userService.findAll(userQueryParamsDto);
   }
 

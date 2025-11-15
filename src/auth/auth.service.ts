@@ -22,7 +22,7 @@ export class AuthService {
 
   async login(loginDto: LoginDto): Promise<{
     access_token: string;
-    user: { username: string; email: string; roles: UserRole };
+    user: { id: string; username: string; email: string; roles: UserRole };
   }> {
     const { username, password } = loginDto;
     const user = await this.userRepository.findOne({
@@ -44,6 +44,7 @@ export class AuthService {
     return {
       access_token,
       user: {
+        id: user.id,
         username: user.username,
         email: user.email,
         roles: user.roles,
@@ -55,7 +56,7 @@ export class AuthService {
     message: string;
     data: {
       access_token: string;
-      user: { username: string; email: string; roles: UserRole };
+      user: { id: string; username: string; email: string; roles: UserRole };
     };
   }> {
     const { username, email } = registerDto;
@@ -80,6 +81,7 @@ export class AuthService {
       data: {
         access_token,
         user: {
+          id: user.id,
           username: user.username,
           email: user.email,
           roles: user.roles,

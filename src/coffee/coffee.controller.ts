@@ -5,13 +5,16 @@ import {
   Get,
   Param,
   ParseIntPipe,
+  ParseUUIDPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { CreateCoffeeDto } from './dtos/create-coffee.dto';
 import { UpdateCoffeeDto } from './dtos/update-coffee.dto';
 import { CoffeeService } from './coffee.service';
 import { Coffee } from './entities/coffee.entity';
+import { CoffeeQueryParamsDto } from './dtos/coffee-query-params.dto';
 
 @Controller('coffees')
 export class CoffeeController {
@@ -25,6 +28,18 @@ export class CoffeeController {
   @Get(':id')
   async findOneCoffee(@Param('id', ParseIntPipe) id: number): Promise<Coffee> {
     return await this.coffeeService.findOne(id);
+  }
+
+  @Get('user/:userId')
+  async findAllByUser(
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Query() coffeeQueryParamsDto?: CoffeeQueryParamsDto,
+  ): Promise<{
+    data: Coffee[];
+    total: number;
+    page: number;
+  }> {
+    return await this.coffeeService.findAllByUser(userId, coffeeQueryParamsDto);
   }
 
   @Post()
