@@ -43,6 +43,7 @@ export class CoffeeService {
     total: number;
     page: number;
     limit: number;
+    available_themes: Theme[];
   }> {
     try {
       const {
@@ -90,11 +91,22 @@ export class CoffeeService {
 
       const [data, total] = await qb.getManyAndCount();
 
+      const available_themes = await this.themeRepository
+        .createQueryBuilder('theme')
+        .innerJoin('theme.coffees', 'coffee')
+        .where(
+          '(coffee.user_one_id = :userId OR coffee.user_two_id = :userId)',
+          { userId },
+        )
+        .distinct(true)
+        .getMany();
+
       return {
         data,
         total,
         page,
         limit,
+        available_themes,
       };
     } catch (error) {
       throw error;
