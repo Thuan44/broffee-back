@@ -171,4 +171,21 @@ export class CoffeeService {
       throw error;
     }
   }
+
+  async findAllThemes(userId: string): Promise<Theme[]> {
+    try {
+      return await this.themeRepository
+        .createQueryBuilder('theme')
+        .innerJoin('theme.coffees', 'coffee')
+        .where(
+          '(coffee.user_one_id = :userId OR coffee.user_two_id = :userId)',
+          { userId },
+        )
+        .distinct(true)
+        .orderBy('theme.name', 'ASC')
+        .getMany();
+    } catch (error) {
+      throw error;
+    }
+  }
 }

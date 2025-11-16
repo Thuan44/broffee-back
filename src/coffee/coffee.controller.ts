@@ -15,6 +15,7 @@ import { UpdateCoffeeDto } from './dtos/update-coffee.dto';
 import { CoffeeService } from './coffee.service';
 import { Coffee } from './entities/coffee.entity';
 import { CoffeeQueryParamsDto } from './dtos/coffee-query-params.dto';
+import { Theme } from './entities/theme.entity';
 
 @Controller('coffees')
 export class CoffeeController {
@@ -60,5 +61,12 @@ export class CoffeeController {
   @Delete(':id')
   async deleteCoffee(@Param('id', ParseIntPipe) id: number): Promise<void> {
     await this.coffeeService.delete(id);
+  }
+
+  @Get('themes/:userId')
+  async findAllThemes(
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ): Promise<Theme[]> {
+    return await this.coffeeService.findAllThemes(userId);
   }
 }
