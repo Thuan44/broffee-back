@@ -89,6 +89,9 @@ export class CoffeeService {
 
       qb.skip((page - 1) * limit).take(limit);
 
+      console.log('SQL:', qb.getSql());
+      console.log('Parameters:', qb.getParameters());
+
       const [data, total] = await qb.getManyAndCount();
 
       const available_themes = await this.themeRepository
