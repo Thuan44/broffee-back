@@ -8,13 +8,14 @@ import { User } from './entities/user.entity';
 import { Repository } from 'typeorm';
 import { UpdateUserDto } from './dtos/update-user.dto';
 import { CreateUserDto } from './dtos/create-user.dto';
-import { UUID } from 'crypto';
 import { UserQueryParamsDto } from './dtos/user-query-params.dto';
+import { Coffee } from 'src/coffee/entities/coffee.entity';
 
 @Injectable()
 export class UserService {
   constructor(
     @InjectRepository(User) private userRepository: Repository<User>,
+    @InjectRepository(Coffee) private coffeeRepository: Repository<Coffee>,
   ) {}
 
   async findAll(userQueryParamsDto: UserQueryParamsDto): Promise<{
@@ -62,7 +63,7 @@ export class UserService {
     };
   }
 
-  async findOne(id: UUID): Promise<User> {
+  async findOne(id: string): Promise<User> {
     const user = await this.userRepository.findOne({ where: { id } });
     if (!user) {
       throw new NotFoundException(`User with ID ${id} not found.`);
@@ -87,7 +88,7 @@ export class UserService {
   }
 
   async update(
-    id: UUID,
+    id: string,
     updateData: Partial<User>,
     isAdmin: Boolean,
   ): Promise<User> {
@@ -106,7 +107,30 @@ export class UserService {
     return this.userRepository.findOne({ where: { id } });
   }
 
-  async delete(id: UUID): Promise<void> {
+  async delete(id: string): Promise<void> {
     await this.userRepository.delete({ id });
+  }
+
+  async findConnectedUsers(userId: string): Promise<User[]> {
+    try {
+      const connectedUsers = await this.userRepository
+        .createQueryBuilder('user')
+        .innerJoin(
+          'coffee',
+          'coffee',
+          '(coffee.user_one_id = :userId AND coffee.user_two_id = user.id) OR ' +
+            '(coffee.user_two_id = :userId AND coffee.user_one_id = user.id)',
+          { userId },
+        )
+        .where('user.id != :userId', { userId })
+        .select(['user.id', 'user.username'])
+        .distinct(true)
+        .orderBy('user.username', 'ASC')
+        .getMany();
+
+      return connectedUsers;
+    } catch (error) {
+      throw error;
+    }
   }
 }

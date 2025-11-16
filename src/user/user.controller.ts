@@ -81,4 +81,11 @@ export class UserController {
   async deleteUser(@Param('id', ParseUUIDPipe) id: UUID): Promise<void> {
     await this.userService.delete(id);
   }
+
+  @Get('connected/:userId')
+  async findConnectedUsers(
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ): Promise<User[]> {
+    return await this.userService.findConnectedUsers(userId);
+  }
 }

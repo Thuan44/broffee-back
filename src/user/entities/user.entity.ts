@@ -8,13 +8,12 @@ import {
 } from 'typeorm';
 import { Coffee } from '../../coffee/entities/coffee.entity';
 import * as bcrypt from 'bcryptjs';
-import { UUID } from 'crypto';
 import { UserRole } from '../../common/enums/user-role.enum';
 
 @Entity()
 export class User {
   @PrimaryGeneratedColumn('uuid')
-  id: UUID;
+  id: string;
 
   @Column({ unique: true })
   email: string;
