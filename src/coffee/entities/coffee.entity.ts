@@ -39,6 +39,9 @@ export class Coffee {
   @Column({ nullable: true })
   rating: number;
 
+  @Column({ nullable: true })
+  image: string;
+
   @Column({ type: 'uuid' })
   user_one_id: string;
 

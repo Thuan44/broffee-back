@@ -6,6 +6,8 @@ import { CreateCoffeeParams } from './dtos/create-coffee-params.dto';
 import { UpdateCoffeeParams } from './dtos/update-coffee-params.dto';
 import { In, Repository } from 'typeorm';
 import { CoffeeQueryParamsDto } from './dtos/coffee-query-params.dto';
+import { writeFile } from 'fs/promises';
+import { join } from 'path';
 
 @Injectable()
 export class CoffeeService {
@@ -183,5 +185,21 @@ export class CoffeeService {
     } catch (error) {
       throw error;
     }
+  }
+
+  async saveBase64Image(base64Image: string): Promise<string> {
+    const matches = base64Image.match(/^data:image\/(\w+);base64,(.+)$/);
+    if (!matches) {
+      throw new Error('Invalid base64 image format');
+    }
+
+    const ext = matches[1];
+    const data = matches[2];
+    const buffer = Buffer.from(data, 'base64');
+    const filename = `coffee-${Date.now()}-${Math.round(Math.random() * 1e9)}.${ext}`;
+    const filepath = join(process.cwd(), 'uploads', 'coffees', filename);
+
+    await writeFile(filepath, buffer);
+    return `/uploads/coffees/${filename}`;
   }
 }
