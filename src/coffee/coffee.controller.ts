@@ -9,8 +9,6 @@ import {
   Patch,
   Post,
   Query,
-  UploadedFile,
-  UseInterceptors,
 } from '@nestjs/common';
 import { CreateCoffeeDto } from './dtos/create-coffee.dto';
 import { UpdateCoffeeDto } from './dtos/update-coffee.dto';
@@ -18,9 +16,6 @@ import { CoffeeService } from './coffee.service';
 import { Coffee } from './entities/coffee.entity';
 import { CoffeeQueryParamsDto } from './dtos/coffee-query-params.dto';
 import { Theme } from './entities/theme.entity';
-import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import { extname } from 'path';
 
 @Controller('coffees')
 export class CoffeeController {
