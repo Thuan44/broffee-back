@@ -146,10 +146,12 @@ export class UserService {
         .addSelect('COUNT(DISTINCT coffee.location)', 'distinctLocations')
         .addSelect(durationExpression, 'totalHours')
         .addSelect('COUNT(DISTINCT theme.id)', 'distinctThemes')
+        .addSelect('COALESCE(AVG(coffee.rating), 0)', 'averageRating')
         .where(
           '(coffee.user_one_id = :userId OR coffee.user_two_id = :userId)',
           { userId },
         )
+        .cache(false)
         .getRawOne();
 
       return {
