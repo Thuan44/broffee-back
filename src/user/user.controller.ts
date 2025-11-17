@@ -22,6 +22,7 @@ import { Roles } from '../common/decorators/roles.decorator';
 import { UserRole } from '../common/enums/user-role.enum';
 import { UpdateMeDto } from './dtos/update-me.dto';
 import { UserQueryParamsDto } from './dtos/user-query-params.dto';
+import { UserStatsDto } from './dtos/user-stats.dto';
 
 @Controller('users')
 @UseGuards(RolesGuard)
@@ -87,5 +88,12 @@ export class UserController {
     @Param('userId', ParseUUIDPipe) userId: string,
   ): Promise<User[]> {
     return await this.userService.findConnectedUsers(userId);
+  }
+
+  @Get('/stats/:userId')
+  async getUserStats(
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ): Promise<UserStatsDto> {
+    return await this.userService.getUserStats(userId);
   }
 }

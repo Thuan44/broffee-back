@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Coffee } from './entities/coffee.entity';
 import { Theme } from './entities/theme.entity';
 import { CreateCoffeeParams } from './dtos/create-coffee-params.dto';
-import { UpdateCoffeeParamsDto } from './dtos/update-coffee-params.dto';
+import { UpdateCoffeeParams } from './dtos/update-coffee-params.dto';
 import { In, Repository } from 'typeorm';
 import { CoffeeQueryParamsDto } from './dtos/coffee-query-params.dto';
 
@@ -114,7 +114,6 @@ export class CoffeeService {
   }
 
   async create(coffeeDetails: CreateCoffeeParams): Promise<Coffee> {
-    console.log('coffeeDetails', coffeeDetails);
     try {
       const { theme_ids, ...coffeeData } = coffeeDetails;
       const newCoffee = this.coffeeRespository.create({
@@ -135,10 +134,7 @@ export class CoffeeService {
     }
   }
 
-  async update(
-    id: number,
-    coffeeDetails: UpdateCoffeeParamsDto,
-  ): Promise<Coffee> {
+  async update(id: number, coffeeDetails: UpdateCoffeeParams): Promise<Coffee> {
     try {
       const { theme_ids, ...coffeeData } = coffeeDetails;
       const coffee = await this.coffeeRespository.findOneOrFail({

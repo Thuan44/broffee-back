@@ -1,4 +1,4 @@
-export class UpdateCoffeeParamsDto {
+export class UpdateCoffeeParams {
   title: string;
   location: string;
   date: Date;

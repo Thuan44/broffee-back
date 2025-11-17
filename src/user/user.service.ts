@@ -6,10 +6,10 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
 import { Repository } from 'typeorm';
-import { UpdateUserDto } from './dtos/update-user.dto';
 import { CreateUserDto } from './dtos/create-user.dto';
 import { UserQueryParamsDto } from './dtos/user-query-params.dto';
 import { Coffee } from 'src/coffee/entities/coffee.entity';
+import { UserStatsDto } from './dtos/user-stats.dto';
 
 @Injectable()
 export class UserService {
@@ -129,6 +129,36 @@ export class UserService {
         .getMany();
 
       return connectedUsers;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getUserStats(userId: string): Promise<UserStatsDto> {
+    try {
+      const durationExpression =
+        'COALESCE(SUM(GREATEST(EXTRACT(EPOCH FROM (coffee.end_time::time - coffee.start_time::time)), 0)) / 3600.0, 0)';
+
+      const stats = await this.coffeeRepository
+        .createQueryBuilder('coffee')
+        .leftJoin('coffee.themes', 'theme')
+        .select('COUNT(DISTINCT coffee.id)', 'totalCoffees')
+        .addSelect('COUNT(DISTINCT coffee.location)', 'distinctLocations')
+        .addSelect(durationExpression, 'totalHours')
+        .addSelect('COUNT(DISTINCT theme.id)', 'distinctThemes')
+        .where(
+          '(coffee.user_one_id = :userId OR coffee.user_two_id = :userId)',
+          { userId },
+        )
+        .getRawOne();
+
+      return {
+        total_coffees: Number(stats?.totalCoffees) || 0,
+        total_locations: Number(stats?.distinctLocations) || 0,
+        total_hours_spent: Number(stats?.totalHours) || 0,
+        total_themes: Number(stats?.distinctThemes) || 0,
+        average_rating: Number(stats?.averageRating) || 0,
+      };
     } catch (error) {
       throw error;
     }
