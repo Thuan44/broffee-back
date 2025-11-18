@@ -4,10 +4,11 @@ import { CoffeeService } from './coffee.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Coffee } from './entities/coffee.entity';
 import { Theme } from './entities/theme.entity';
+import { JwtService } from '@nestjs/jwt';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Coffee, Theme])],
   controllers: [CoffeeController],
-  providers: [CoffeeService],
+  providers: [CoffeeService, JwtService],
 })
 export class CoffeeModule {}

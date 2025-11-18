@@ -16,8 +16,11 @@ import { CoffeeService } from './coffee.service';
 import { Coffee } from './entities/coffee.entity';
 import { CoffeeQueryParamsDto } from './dtos/coffee-query-params.dto';
 import { Theme } from './entities/theme.entity';
+import { AuthGuard } from 'src/auth/auth.guard';
+import { UseGuards } from '@nestjs/common';
 
 @Controller('coffees')
+@UseGuards(AuthGuard)
 export class CoffeeController {
   constructor(private coffeeService: CoffeeService) {}
 
@@ -77,5 +80,11 @@ export class CoffeeController {
     @Param('userId', ParseUUIDPipe) userId: string,
   ): Promise<Theme[]> {
     return await this.coffeeService.findAllThemes(userId);
+  }
+
+  @Get('images/:userId')
+  async findImagesByUser(@Param('userId', ParseUUIDPipe) userId: string) {
+    const images = await this.coffeeService.findAllImagesByUser(userId);
+    return { data: images };
   }
 }

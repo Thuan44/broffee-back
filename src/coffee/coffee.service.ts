@@ -187,6 +187,20 @@ export class CoffeeService {
     }
   }
 
+  async findAllImagesByUser(userId: string): Promise<string[]> {
+    const rows = await this.coffeeRespository
+      .createQueryBuilder('coffee')
+      .select('coffee.image', 'image')
+      .where('coffee.user_one_id = :userId OR coffee.user_two_id = :userId', {
+        userId,
+      })
+      .andWhere("coffee.image IS NOT NULL AND coffee.image <> ''")
+      .groupBy('coffee.image')
+      .getRawMany();
+
+    return rows.map(({ image }) => image);
+  }
+
   async saveBase64Image(base64Image: string): Promise<string> {
     const matches = base64Image.match(/^data:image\/(\w+);base64,(.+)$/);
     if (!matches) {
