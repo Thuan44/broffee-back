@@ -26,6 +26,9 @@ import { Theme } from './coffee/entities/theme.entity';
         database: configService.get<string>('DATABASE_NAME'),
         entities: [User, Coffee, Theme],
         synchronize: true,
+        ssl: {
+          rejectUnauthorized: false, // Important for Render deployment
+        },
       }),
       inject: [ConfigService],
     }),
