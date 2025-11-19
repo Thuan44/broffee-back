@@ -8,8 +8,16 @@ import { ConfigService } from '@nestjs/config';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const configService = app.get(ConfigService);
+  const origin =
+    configService.get<string>('ENV') === 'production'
+      ? configService.get<string>('APP_URL')
+      : '*';
+
   app.enableCors({
-    origin: [ConfigService.get<string>('APP_URL')],
+    origin: configService.get<string>('APP_URL'),
+    methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
   app.use(json({ limit: '10mb' }));
