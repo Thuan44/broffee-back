@@ -3,28 +3,47 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
 export class InitialMigration1763683865395 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
+            CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+        `);
+    await queryRunner.query(`
+            CREATE TYPE user_role_enum AS ENUM ('USER', 'ADMIN');
+        `);
+    await queryRunner.query(`
             CREATE TABLE users (
                 id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
                 email VARCHAR(255) UNIQUE NOT NULL,
                 username VARCHAR(255) UNIQUE NOT NULL,
                 password VARCHAR(255) NOT NULL,
-            )
-        `);
-    await queryRunner.query(`
-            CREATE TABLE coffees (
-                id BIGINT PRIMARY KEY AUTO_INCREMENT,
-                title VARCHAR(255) NOT NULL,
-                location VARCHAR(255) NOT NULL,
-                date DATE NOT NULL,
-                start_time TIME NOT NULL,
-                end_time TIME NOT NULL,
+                roles user_role_enum NOT NULL DEFAULT 'USER',
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
         `);
     await queryRunner.query(`
             CREATE TABLE themes (
-                id BIGINT PRIMARY KEY AUTO_INCREMENT,
+                id BIGSERIAL PRIMARY KEY,
                 name VARCHAR(255) UNIQUE NOT NULL,
-                slug VARCHAR(255) UNIQUE NOT NULL,
+                slug VARCHAR(255) UNIQUE NOT NULL
+            )
+        `);
+    await queryRunner.query(`
+            CREATE TABLE coffees (
+                id BIGSERIAL PRIMARY KEY,
+                title VARCHAR(255) NOT NULL DEFAULT 'Café quelconque',
+                location VARCHAR(255) NOT NULL,
+                date DATE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                start_time TIME NOT NULL DEFAULT '00:00:00',
+                end_time TIME NOT NULL DEFAULT '23:59:59',
+                summary VARCHAR(255) NOT NULL,
+                complete_note TEXT,
+                rating INTEGER,
+                image VARCHAR(255),
+                user_one_id UUID NOT NULL,
+                user_two_id UUID NOT NULL,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                CONSTRAINT fk_coffee_user_one FOREIGN KEY (user_one_id) REFERENCES users(id) ON DELETE CASCADE,
+                CONSTRAINT fk_coffee_user_two FOREIGN KEY (user_two_id) REFERENCES users(id) ON DELETE CASCADE
             )
         `);
     await queryRunner.query(`
@@ -32,32 +51,27 @@ export class InitialMigration1763683865395 implements MigrationInterface {
                 coffee_id BIGINT NOT NULL,
                 theme_id BIGINT NOT NULL,
                 PRIMARY KEY (coffee_id, theme_id),
-            )
-        `);
-    await queryRunner.query(`
-            CREATE TABLE coffee_users (
-                coffee_id BIGINT NOT NULL,
-                user_id UUID NOT NULL,
-                PRIMARY KEY (coffee_id, user_id),
+                CONSTRAINT fk_coffee_themes_coffee FOREIGN KEY (coffee_id) REFERENCES coffees(id) ON DELETE CASCADE,
+                CONSTRAINT fk_coffee_themes_theme FOREIGN KEY (theme_id) REFERENCES themes(id) ON DELETE CASCADE
             )
         `);
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
-            DROP TABLE users;
+            DROP TABLE IF EXISTS coffee_themes;
         `);
     await queryRunner.query(`
-            DROP TABLE coffees;
+            DROP TABLE IF EXISTS coffees;
         `);
     await queryRunner.query(`
-            DROP TABLE themes;
+            DROP TABLE IF EXISTS themes;
         `);
     await queryRunner.query(`
-            DROP TABLE coffee_themes;
+            DROP TABLE IF EXISTS users;
         `);
     await queryRunner.query(`
-            DROP TABLE coffee_users;
+            DROP TYPE IF EXISTS user_role_enum;
         `);
   }
 }
