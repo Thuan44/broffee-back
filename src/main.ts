@@ -5,14 +5,14 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
 import { json } from 'express';
 import { ConfigService } from '@nestjs/config';
+import { AppDataSource } from './database/data-source';
 
 async function bootstrap() {
+  await AppDataSource.initialize();
+  await AppDataSource.runMigrations();
+
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const configService = app.get(ConfigService);
-  const origin =
-    configService.get<string>('ENV') === 'production'
-      ? configService.get<string>('APP_URL')
-      : '*';
 
   app.enableCors({
     origin: configService.get<string>('APP_URL'),
