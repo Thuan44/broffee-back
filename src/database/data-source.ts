@@ -1,0 +1,20 @@
+import { DataSource } from 'typeorm';
+import { config } from 'dotenv';
+import { User } from '../user/entities/user.entity';
+import { Coffee } from '../coffee/entities/coffee.entity';
+import { Theme } from '../coffee/entities/theme.entity';
+
+config();
+
+export const AppDataSource = new DataSource({
+  type: 'postgres',
+  host: process.env.DATABASE_HOST,
+  port: parseInt(process.env.DATABASE_PORT || '5432', 10),
+  username: process.env.DATABASE_USERNAME,
+  password: process.env.DATABASE_PASSWORD,
+  database: process.env.DATABASE_NAME,
+  entities: [User, Coffee, Theme],
+  migrations: ['dist/database/migrations/*.ts'],
+  synchronize: false,
+  ssl: process.env.ENV === 'production' ? true : false,
+});
