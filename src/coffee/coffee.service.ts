@@ -19,7 +19,7 @@ export class CoffeeService {
   async findAll(): Promise<Coffee[]> {
     try {
       return await this.coffeeRespository.find({
-        relations: ['themes'],
+        relations: ['theme'],
       });
     } catch (error) {
       throw error;
@@ -30,7 +30,7 @@ export class CoffeeService {
     try {
       return await this.coffeeRespository.findOneOrFail({
         where: { id },
-        relations: ['themes'],
+        relations: ['theme'],
       });
     } catch (error) {
       throw error;
@@ -83,7 +83,7 @@ export class CoffeeService {
 
       if (themes) {
         const themeSlugs = themes.split(',').map((slug) => slug.trim());
-        qb.andWhere('themes.slug IN (:...themeSlugs)', { themeSlugs });
+        qb.andWhere('theme.slug IN (:...themeSlugs)', { themeSlugs });
         qb.distinct(true);
       }
 
@@ -182,7 +182,6 @@ export class CoffeeService {
         .distinct(true)
         .orderBy('theme.name', 'ASC')
         .getMany();
-      console.log('data', data);
       return await this.themeRepository
         .createQueryBuilder('theme')
         .innerJoin('theme.coffee', 'coffee')
