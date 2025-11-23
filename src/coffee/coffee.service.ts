@@ -60,9 +60,9 @@ export class CoffeeService {
       const qb = this.coffeeRespository.createQueryBuilder('coffee');
 
       if (themes) {
-        qb.innerJoinAndSelect('coffee.themes', 'themes');
+        qb.innerJoinAndSelect('coffee.theme', 'theme');
       } else {
-        qb.leftJoinAndSelect('coffee.themes', 'themes');
+        qb.leftJoinAndSelect('coffee.theme', 'theme');
       }
 
       qb.where(
@@ -95,7 +95,7 @@ export class CoffeeService {
 
       const available_themes = await this.themeRepository
         .createQueryBuilder('theme')
-        .innerJoin('theme.coffees', 'coffee')
+        .innerJoin('theme.coffee', 'coffee')
         .where(
           '(coffee.user_one_id = :userId OR coffee.user_two_id = :userId)',
           { userId },
@@ -127,7 +127,7 @@ export class CoffeeService {
         const themes = await this.themeRepository.findBy({
           id: In(theme_ids),
         });
-        newCoffee.themes = themes;
+        newCoffee.theme = themes;
       }
 
       return await this.coffeeRespository.save(newCoffee);
@@ -141,7 +141,7 @@ export class CoffeeService {
       const { theme_ids, ...coffeeData } = coffeeDetails;
       const coffee = await this.coffeeRespository.findOneOrFail({
         where: { id },
-        relations: ['themes'],
+        relations: ['theme'],
       });
 
       if (theme_ids !== undefined) {
@@ -149,9 +149,9 @@ export class CoffeeService {
           const themes = await this.themeRepository.findBy({
             id: In(theme_ids),
           });
-          coffee.themes = themes;
+          coffee.theme = themes;
         } else {
-          coffee.themes = [];
+          coffee.theme = [];
         }
       }
 
@@ -174,7 +174,7 @@ export class CoffeeService {
     try {
       const data = await this.themeRepository
         .createQueryBuilder('theme')
-        .innerJoin('theme.coffees', 'coffee')
+        .innerJoin('theme.coffee', 'coffee')
         .where(
           '(coffee.user_one_id = :userId OR coffee.user_two_id = :userId)',
           { userId },
@@ -185,7 +185,7 @@ export class CoffeeService {
       console.log('data', data);
       return await this.themeRepository
         .createQueryBuilder('theme')
-        .innerJoin('theme.coffees', 'coffee')
+        .innerJoin('theme.coffee', 'coffee')
         .where(
           '(coffee.user_one_id = :userId OR coffee.user_two_id = :userId)',
           { userId },

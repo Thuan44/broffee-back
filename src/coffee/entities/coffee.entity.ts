@@ -65,11 +65,11 @@ export class Coffee {
   userTwo: User;
 
   // Many-to-many relationship with Theme
-  @ManyToMany(() => Theme, (theme) => theme.coffees, { eager: true })
+  @ManyToMany(() => Theme, (theme) => theme.coffee, { eager: true })
   @JoinTable({
-    name: 'coffee_themes',
+    name: 'coffee_theme',
     joinColumn: { name: 'coffee_id', referencedColumnName: 'id' },
     inverseJoinColumn: { name: 'theme_id', referencedColumnName: 'id' },
   })
-  themes: Theme[];
+  theme: Theme[];
 }

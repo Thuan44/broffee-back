@@ -141,7 +141,7 @@ export class UserService {
 
       const stats = await this.coffeeRepository
         .createQueryBuilder('coffee')
-        .leftJoin('coffee.themes', 'theme')
+        .leftJoin('coffee.theme', 'theme')
         .select('COUNT(DISTINCT coffee.id)', 'totalCoffees')
         .addSelect('COUNT(DISTINCT coffee.location)', 'distinctLocations')
         .addSelect(durationExpression, 'totalHours')
