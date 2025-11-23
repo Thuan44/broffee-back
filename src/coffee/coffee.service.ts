@@ -172,6 +172,17 @@ export class CoffeeService {
 
   async findAllThemes(userId: string): Promise<Theme[]> {
     try {
+      const data = await this.themeRepository
+        .createQueryBuilder('theme')
+        .innerJoin('theme.coffees', 'coffee')
+        .where(
+          '(coffee.user_one_id = :userId OR coffee.user_two_id = :userId)',
+          { userId },
+        )
+        .distinct(true)
+        .orderBy('theme.name', 'ASC')
+        .getMany();
+      console.log('data', data);
       return await this.themeRepository
         .createQueryBuilder('theme')
         .innerJoin('theme.coffees', 'coffee')

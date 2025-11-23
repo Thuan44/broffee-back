@@ -20,7 +20,7 @@ export class InitialMigration1763683865395 implements MigrationInterface {
             )
         `);
     await queryRunner.query(`
-            CREATE TABLE themes (
+            CREATE TABLE theme (
                 id BIGSERIAL PRIMARY KEY,
                 name VARCHAR(255) UNIQUE NOT NULL,
                 slug VARCHAR(255) UNIQUE NOT NULL
