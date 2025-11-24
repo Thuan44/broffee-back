@@ -134,6 +134,76 @@ export class UserService {
     }
   }
 
+  async findAllFriends(userId: string): Promise<User[]> {
+    try {
+      // Find all users that are friends with the given userId. The join table
+      // `user_friends` stores pairs (user_id, friend_id). A friendship may be
+      // stored in either direction, so we check both sides.
+      const friends = await this.userRepository
+        .createQueryBuilder('user')
+        .innerJoin(
+          'user_friends',
+          'uf',
+          '(uf.user_id = :userId AND uf.friend_id = user.id) OR ' +
+            '(uf.friend_id = :userId AND uf.user_id = user.id)',
+          { userId },
+        )
+        .where('user.id != :userId', { userId })
+        .select(['user.id', 'user.username'])
+        .distinct(true)
+        .orderBy('user.username', 'ASC')
+        .getMany();
+
+      return friends;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async createFriend(userId: string, friendId: string): Promise<User> {
+    try {
+      if (userId === friendId) {
+        throw new ConflictException(
+          'A user cannot add themselves as a friend.',
+        );
+      }
+
+      // Verify both users exist
+      const [user, friend] = await Promise.all([
+        this.userRepository.findOne({ where: { id: userId } }),
+        this.userRepository.findOne({ where: { id: friendId } }),
+      ]);
+
+      if (!user) {
+        throw new NotFoundException(`User with ID ${userId} not found.`);
+      }
+
+      if (!friend) {
+        throw new NotFoundException(`Friend with ID ${friendId} not found.`);
+      }
+
+      // Check if friendship already exists in either direction
+      const existing = await this.userRepository.query(
+        `SELECT 1 FROM user_friends WHERE (user_id = $1 AND friend_id = $2) OR (user_id = $2 AND friend_id = $1) LIMIT 1`,
+        [userId, friendId],
+      );
+
+      if (existing.length > 0) {
+        throw new ConflictException('Users are already friends.');
+      }
+
+      // Insert both directions so friendship is mutual
+      await this.userRepository.query(
+        `INSERT INTO user_friends (user_id, friend_id) VALUES ($1, $2), ($3, $4)`,
+        [userId, friendId, friendId, userId],
+      );
+
+      return friend;
+    } catch (error) {
+      throw error;
+    }
+  }
+
   async getUserStats(userId: string): Promise<UserStatsDto> {
     try {
       const durationExpression =

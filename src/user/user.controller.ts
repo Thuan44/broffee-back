@@ -90,10 +90,25 @@ export class UserController {
     return await this.userService.findConnectedUsers(userId);
   }
 
+  @Get('friends/:userId')
+  async findAllFriends(
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ): Promise<User[]> {
+    return await this.userService.findAllFriends(userId);
+  }
+
   @Get('/stats/:userId')
   async getUserStats(
     @Param('userId', ParseUUIDPipe) userId: string,
   ): Promise<UserStatsDto> {
     return await this.userService.getUserStats(userId);
+  }
+
+  @Post('friends/:userId')
+  async addFriend(
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Body('friendId', ParseUUIDPipe) friendId: string,
+  ) {
+    return await this.userService.createFriend(userId, friendId);
   }
 }
