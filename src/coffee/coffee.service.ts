@@ -179,28 +179,13 @@ export class CoffeeService {
     }
   }
 
-  async findAllThemes(userId: string): Promise<Theme[]> {
+  async findAllThemes(): Promise<Theme[]> {
     try {
-      const data = await this.themeRepository
-        .createQueryBuilder('theme')
-        .innerJoin('theme.coffee', 'coffee')
-        .where(
-          '(coffee.user_one_id = :userId OR coffee.user_two_id = :userId)',
-          { userId },
-        )
-        .distinct(true)
-        .orderBy('theme.name', 'ASC')
-        .getMany();
-      return await this.themeRepository
-        .createQueryBuilder('theme')
-        .innerJoin('theme.coffee', 'coffee')
-        .where(
-          '(coffee.user_one_id = :userId OR coffee.user_two_id = :userId)',
-          { userId },
-        )
-        .distinct(true)
-        .orderBy('theme.name', 'ASC')
-        .getMany();
+      return await this.themeRepository.find({
+        order: {
+          name: 'ASC',
+        },
+      });
     } catch (error) {
       throw error;
     }

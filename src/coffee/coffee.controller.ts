@@ -34,6 +34,17 @@ import { FileInterceptor } from '@nestjs/platform-express';
 export class CoffeeController {
   constructor(private coffeeService: CoffeeService) {}
 
+  @Get('themes')
+  async findAllThemes(): Promise<Theme[]> {
+    return await this.coffeeService.findAllThemes();
+  }
+
+  @Post('themes')
+  @Roles(UserRole.ADMIN)
+  async createTheme(@Body() createThemeDto: CreateThemeDto): Promise<Theme> {
+    return await this.coffeeService.createTheme(createThemeDto);
+  }
+
   @Get()
   async findAllCoffees(): Promise<Coffee[]> {
     return await this.coffeeService.findAll();
@@ -84,19 +95,6 @@ export class CoffeeController {
   @Delete(':id')
   async deleteCoffee(@Param('id', ParseIntPipe) id: number): Promise<void> {
     await this.coffeeService.delete(id);
-  }
-
-  @Get('themes/:userId')
-  async findAllThemes(
-    @Param('userId', ParseUUIDPipe) userId: string,
-  ): Promise<Theme[]> {
-    return await this.coffeeService.findAllThemes(userId);
-  }
-
-  @Post('themes')
-  @Roles(UserRole.ADMIN)
-  async createTheme(@Body() createThemeDto: CreateThemeDto): Promise<Theme> {
-    return await this.coffeeService.createTheme(createThemeDto);
   }
 
   @Get('images/:userId')
