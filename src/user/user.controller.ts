@@ -107,8 +107,8 @@ export class UserController {
   @Post('friends/:userId')
   async addFriend(
     @Param('userId', ParseUUIDPipe) userId: string,
-    @Body('friendId', ParseUUIDPipe) friendId: string,
-  ) {
-    return await this.userService.createFriend(userId, friendId);
+    @Body('friendUsername') friendUsername: string,
+  ): Promise<User> {
+    return await this.userService.createFriend(userId, friendUsername);
   }
 }

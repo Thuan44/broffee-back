@@ -160,18 +160,12 @@ export class UserService {
     }
   }
 
-  async createFriend(userId: string, friendId: string): Promise<User> {
+  async createFriend(userId: string, friendUsername: string): Promise<User> {
     try {
-      if (userId === friendId) {
-        throw new ConflictException(
-          'A user cannot add themselves as a friend.',
-        );
-      }
-
-      // Verify both users exist
+      // Verify both users exist: the owner by id and the friend by username
       const [user, friend] = await Promise.all([
         this.userRepository.findOne({ where: { id: userId } }),
-        this.userRepository.findOne({ where: { id: friendId } }),
+        this.userRepository.findOne({ where: { username: friendUsername } }),
       ]);
 
       if (!user) {
@@ -179,13 +173,22 @@ export class UserService {
       }
 
       if (!friend) {
-        throw new NotFoundException(`Friend with ID ${friendId} not found.`);
+        throw new NotFoundException(
+          `Friend with username ${friendUsername} not found.`,
+        );
       }
 
-      // Check if friendship already exists in either direction
+      // don't allow adding self (compare ids)
+      if (user.id === friend.id) {
+        throw new ConflictException(
+          'A user cannot add themselves as a friend.',
+        );
+      }
+
+      // Check if friendship already exists in either direction (based on ids)
       const existing = await this.userRepository.query(
         `SELECT 1 FROM user_friends WHERE (user_id = $1 AND friend_id = $2) OR (user_id = $2 AND friend_id = $1) LIMIT 1`,
-        [userId, friendId],
+        [userId, friend.id],
       );
 
       if (existing.length > 0) {
@@ -195,7 +198,7 @@ export class UserService {
       // Insert both directions so friendship is mutual
       await this.userRepository.query(
         `INSERT INTO user_friends (user_id, friend_id) VALUES ($1, $2), ($3, $4)`,
-        [userId, friendId, friendId, userId],
+        [userId, friend.id, friend.id, userId],
       );
 
       return friend;
