@@ -27,7 +27,6 @@ import { RolesGuard } from 'src/common/guards/roles.guard';
 import { UserRole } from '../common/enums/user-role.enum';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ParseFormDataPipe } from './pipes/ParseFormDataPipe.pipe';
 
 @Controller('coffees')
 @UseGuards(RolesGuard)
