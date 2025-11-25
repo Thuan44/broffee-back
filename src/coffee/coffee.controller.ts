@@ -61,7 +61,7 @@ export class CoffeeController {
   @UseInterceptors(FileInterceptor('image'))
   async createCoffee(
     @UploadedFile() file: Express.Multer.File,
-    @Body(new ParseFormDataPipe()) body: any,
+    @Body() body: any,
   ): Promise<Coffee> {
     let imageUrl = null;
 
