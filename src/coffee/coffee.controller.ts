@@ -13,13 +13,18 @@ import {
 import { CreateCoffeeDto } from './dtos/create-coffee.dto';
 import { UpdateCoffeeDto } from './dtos/update-coffee.dto';
 import { CoffeeService } from './coffee.service';
+import { CreateThemeDto } from './dtos/create-theme.dto';
 import { Coffee } from './entities/coffee.entity';
 import { CoffeeQueryParamsDto } from './dtos/coffee-query-params.dto';
 import { Theme } from './entities/theme.entity';
 import { AuthGuard } from 'src/auth/auth.guard';
 import { UseGuards } from '@nestjs/common';
+import { RolesGuard } from 'src/common/guards/roles.guard';
+import { UserRole } from '../common/enums/user-role.enum';
+import { Roles } from 'src/common/decorators/roles.decorator';
 
 @Controller('coffees')
+@UseGuards(RolesGuard)
 @UseGuards(AuthGuard)
 export class CoffeeController {
   constructor(private coffeeService: CoffeeService) {}
@@ -80,6 +85,12 @@ export class CoffeeController {
     @Param('userId', ParseUUIDPipe) userId: string,
   ): Promise<Theme[]> {
     return await this.coffeeService.findAllThemes(userId);
+  }
+
+  @Post('themes')
+  @Roles(UserRole.ADMIN)
+  async createTheme(@Body() createThemeDto: CreateThemeDto): Promise<Theme> {
+    return await this.coffeeService.createTheme(createThemeDto);
   }
 
   @Get('images/:userId')

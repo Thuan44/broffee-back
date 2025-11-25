@@ -8,6 +8,7 @@ import { In, Repository } from 'typeorm';
 import { CoffeeQueryParamsDto } from './dtos/coffee-query-params.dto';
 import { writeFile } from 'fs/promises';
 import { join } from 'path';
+import { CreateThemeDto } from './dtos/create-theme.dto';
 
 @Injectable()
 export class CoffeeService {
@@ -225,5 +226,20 @@ export class CoffeeService {
 
     await writeFile(filepath, buffer);
     return `/uploads/coffees/${filename}`;
+  }
+
+  async createTheme(themeDetails: CreateThemeDto): Promise<Theme> {
+    try {
+      const { name, slug } = themeDetails;
+
+      // If a theme with same slug already exists, return it (idempotent)
+      const existing = await this.themeRepository.findOneBy({ slug });
+      if (existing) return existing;
+
+      const newTheme = this.themeRepository.create({ name, slug });
+      return await this.themeRepository.save(newTheme);
+    } catch (error) {
+      throw error;
+    }
   }
 }
