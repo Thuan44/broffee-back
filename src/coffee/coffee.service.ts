@@ -6,16 +6,24 @@ import { CreateCoffeeParams } from './dtos/create-coffee-params.dto';
 import { UpdateCoffeeParams } from './dtos/update-coffee-params.dto';
 import { In, Repository } from 'typeorm';
 import { CoffeeQueryParamsDto } from './dtos/coffee-query-params.dto';
-import { writeFile } from 'fs/promises';
-import { join } from 'path';
 import { CreateThemeDto } from './dtos/create-theme.dto';
+import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
 @Injectable()
 export class CoffeeService {
+  private supabase: SupabaseClient;
+  private useLocal: boolean;
+
   constructor(
     @InjectRepository(Coffee) private coffeeRespository: Repository<Coffee>,
     @InjectRepository(Theme) private themeRepository: Repository<Theme>,
-  ) {}
+  ) {
+    this.supabase = createClient(
+      process.env.SUPABASE_URL,
+      process.env.SUPABASE_KEY,
+    );
+    this.useLocal = process.env.NODE_ENV !== 'production';
+  }
 
   async findAll(): Promise<Coffee[]> {
     try {
@@ -212,20 +220,26 @@ export class CoffeeService {
     return rows.map(({ image }) => image);
   }
 
-  async saveBase64Image(base64Image: string): Promise<string> {
-    const matches = base64Image.match(/^data:image\/(\w+);base64,(.+)$/);
-    if (!matches) {
-      throw new Error('Invalid base64 image format');
+  async uploadToSupabase(file: Express.Multer.File): Promise<string> {
+    if (this.useLocal) {
+      const fs = require('fs');
+      const path = `uploads/coffees/${Date.now()}-${file.originalname}`;
+      fs.writeFileSync(path, file.buffer);
+      return path;
+    } else {
+      const filepath = `coffees/${Date.now()}-${file.originalname}`;
+      const { data, error } = await this.supabase.storage
+        .from('coffee-images')
+        .upload(filepath, file.buffer, {
+          contentType: file.mimetype,
+          upsert: false,
+        });
+
+      if (error) throw error;
+
+      return this.supabase.storage.from('coffee-images').getPublicUrl(filepath)
+        .data.publicUrl;
     }
-
-    const ext = matches[1];
-    const data = matches[2];
-    const buffer = Buffer.from(data, 'base64');
-    const filename = `coffee-${Date.now()}-${Math.round(Math.random() * 1e9)}.${ext}`;
-    const filepath = join(process.cwd(), 'uploads', 'coffees', filename);
-
-    await writeFile(filepath, buffer);
-    return `/uploads/coffees/${filename}`;
   }
 
   async createTheme(themeDetails: CreateThemeDto): Promise<Theme> {

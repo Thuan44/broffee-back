@@ -53,4 +53,8 @@ export class CreateCoffeeParams {
   @IsArray()
   @IsNumber({}, { each: true })
   theme_ids?: number[];
+
+  @IsOptional()
+  @IsString()
+  image?: string;
 }

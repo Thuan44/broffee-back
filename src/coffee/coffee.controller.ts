@@ -9,6 +9,10 @@ import {
   Patch,
   Post,
   Query,
+  UploadedFile,
+  UseInterceptors,
+  UsePipes,
+  ValidationPipe,
 } from '@nestjs/common';
 import { CreateCoffeeDto } from './dtos/create-coffee.dto';
 import { UpdateCoffeeDto } from './dtos/update-coffee.dto';
@@ -22,6 +26,8 @@ import { UseGuards } from '@nestjs/common';
 import { RolesGuard } from 'src/common/guards/roles.guard';
 import { UserRole } from '../common/enums/user-role.enum';
 import { Roles } from 'src/common/decorators/roles.decorator';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ParseFormDataPipe } from './pipes/ParseFormDataPipe.pipe';
 
 @Controller('coffees')
 @UseGuards(RolesGuard)
@@ -52,19 +58,20 @@ export class CoffeeController {
   }
 
   @Post()
+  @UseInterceptors(FileInterceptor('image'))
   async createCoffee(
-    @Body() createCoffeeDto: CreateCoffeeDto,
+    @UploadedFile() file: Express.Multer.File,
+    @Body(new ParseFormDataPipe()) body: any,
   ): Promise<Coffee> {
-    if (
-      createCoffeeDto.image &&
-      createCoffeeDto.image.startsWith('data:image')
-    ) {
-      const imagePath = await this.coffeeService.saveBase64Image(
-        createCoffeeDto.image,
-      );
-      createCoffeeDto.image = imagePath;
+    let imageUrl = null;
+
+    if (file) {
+      imageUrl = await this.coffeeService.uploadToSupabase(file);
     }
-    return await this.coffeeService.create(createCoffeeDto);
+    return this.coffeeService.create({
+      ...body,
+      image: imageUrl,
+    });
   }
 
   @Patch(':id')
