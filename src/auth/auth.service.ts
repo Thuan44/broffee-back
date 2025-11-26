@@ -107,10 +107,6 @@ export class AuthService {
     return this.tokenRepository.save(tokenEntity);
   }
 
-  /**
-   * High-level helper used by the controller for forgot-password flow.
-   * Finds the user by email, generates a password token and sends a reset link.
-   */
   async forgotPassword(email: string): Promise<void> {
     const user = await this.userRepository.findOne({ where: { email } });
     if (!user) {
@@ -121,12 +117,7 @@ export class AuthService {
     await this.sendResetLink(user.email, token);
   }
 
-  /**
-   * Placeholder for sending the reset link. We'll flesh out the mechanism later.
-   */
   async sendResetLink(email: string, token: string): Promise<void> {
-    // Small, intentionally simple placeholder: in follow-up we'll integrate
-    // an email provider (SMTP/third-party). For now we keep a no-op.
     return Promise.resolve();
   }
 
