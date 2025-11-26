@@ -2,10 +2,14 @@ import {
   Injectable,
   UnauthorizedException,
   ConflictException,
+  NotFoundException,
 } from '@nestjs/common';
+import * as crypto from 'crypto';
+import * as bcrypt from 'bcryptjs';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from '../user/entities/user.entity';
+import { PasswordResetToken } from './entities/password-reset-token.entity';
 import { Repository } from 'typeorm';
 import { UserService } from '../user/user.service';
 import { RegisterDto } from './dtos/register.dto';
@@ -16,6 +20,8 @@ import { UserRole } from '../common/enums/user-role.enum';
 export class AuthService {
   constructor(
     @InjectRepository(User) private userRepository: Repository<User>,
+    @InjectRepository(PasswordResetToken)
+    private tokenRepository: Repository<PasswordResetToken>,
     private jwtService: JwtService,
     private userService: UserService,
   ) {}
@@ -39,6 +45,7 @@ export class AuthService {
       username: user.username,
       roles: user.roles,
     };
+
     const access_token = await this.jwtService.signAsync(payload);
 
     return {
@@ -50,6 +57,27 @@ export class AuthService {
         roles: user.roles,
       },
     };
+  }
+
+  async generatePasswordToken(userId: string): Promise<string> {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+    if (!user) throw new NotFoundException('User not found');
+
+    // generate token + hash
+    const token = crypto.randomBytes(32).toString('hex');
+    const tokenHash = await bcrypt.hash(token, 10);
+
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+    const entity = this.tokenRepository.create({
+      user,
+      token_hash: tokenHash,
+      expires_at: expiresAt,
+      used_at: null,
+    });
+
+    await this.tokenRepository.save(entity);
+    return token;
   }
 
   async register(registerDto: RegisterDto): Promise<{
