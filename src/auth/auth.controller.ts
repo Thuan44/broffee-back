@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dtos/login.dto';
+import { ForgotPasswordDto } from './dtos/forgot-password.dto';
 import { RegisterDto } from './dtos/register.dto';
 
 @Controller('auth')
@@ -28,9 +29,14 @@ export class AuthController {
 
   @Post('logout')
   logout(@Res() res) {
-    // Seulement si le token est stocké dans un cookie, sinon gestion uniquement côté front.
-    // Pour un logout plus avancée, regarder du coté des "listes de révocation".
     res.clearCookie('jwt');
     return res.status(HttpStatus.OK).send({ message: 'Logout successful' });
+  }
+
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Post('forgot-password')
+  async forgotPassword(@Body() dto: ForgotPasswordDto) {
+    await this.authService.forgotPassword(dto.email);
+    return;
   }
 }
