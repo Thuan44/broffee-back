@@ -100,6 +100,6 @@ export class CoffeeController {
   @Get('images/:userId')
   async findImagesByUser(@Param('userId', ParseUUIDPipe) userId: string) {
     const images = await this.coffeeService.findAllImagesByUser(userId);
-    return { data: images };
+    return images;
   }
 }
