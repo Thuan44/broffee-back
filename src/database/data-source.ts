@@ -4,6 +4,7 @@ import { User } from '../user/entities/user.entity';
 import { Coffee } from '../coffee/entities/coffee.entity';
 import { Theme } from '../coffee/entities/theme.entity';
 import { join } from 'path';
+import { PasswordResetToken } from '../auth/entities/password-reset-token.entity';
 
 config();
 
@@ -14,7 +15,7 @@ export const AppDataSource = new DataSource({
   username: process.env.DATABASE_USERNAME,
   password: process.env.DATABASE_PASSWORD,
   database: process.env.DATABASE_NAME,
-  entities: [User, Coffee, Theme],
+  entities: [User, Coffee, Theme, PasswordResetToken],
   migrations: [join(__dirname, 'migrations', '*.js')],
   synchronize: false,
   ssl: process.env.ENV === 'production' ? true : false,

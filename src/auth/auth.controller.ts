@@ -36,7 +36,6 @@ export class AuthController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @Post('forgot-password')
   async forgotPassword(@Body() dto: ForgotPasswordDto) {
-    await this.authService.forgotPassword(dto.email);
-    return;
+    return await this.authService.forgotPassword(dto.email);
   }
 }
