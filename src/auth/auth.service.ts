@@ -80,6 +80,26 @@ export class AuthService {
     return token;
   }
 
+  async validatePasswordToken(token: string) {
+    // fetch candidate tokens (not used and not expired) including token_hash
+    const qb = this.tokenRepository.createQueryBuilder('prt');
+    const candidates = await qb
+      .leftJoinAndSelect('prt.user', 'user')
+      .addSelect('prt.token_hash')
+      .where('prt.used_at IS NULL')
+      .andWhere('prt.expires_at > :now', { now: new Date().toISOString() })
+      .getMany();
+
+    for (const candidate of candidates) {
+      // token_hash is selected explicitly above
+      if (await bcrypt.compare(token, (candidate as any).token_hash)) {
+        return candidate;
+      }
+    }
+
+    throw new UnauthorizedException('Invalid or expired password reset token');
+  }
+
   async register(registerDto: RegisterDto): Promise<{
     message: string;
     data: {
