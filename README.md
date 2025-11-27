@@ -11,3 +11,7 @@ Usually default user is `postgres` without any password.
 7. In your Broffee-Back root folder, duplicate `.env.exemple`, rename it to `.env`, and add the right values to the right keys ! (especially `DATABASE_USERNAME` & `DATABASE_PASSWORD`)
 5. That's it, now you're ready to share coffees with your friends ! ☕❤️   
 We recommand using [Postico](https://eggerapps.at/postico2/) to visualize your database 
+
+# [MailDev](https://github.com/maildev/maildev)
+1. Run 'docker run -d -p 1080:1080 -p 1025:1025 --name maildev maildev/maildev'
+2. Go to http://localhost:1080
