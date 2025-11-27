@@ -123,6 +123,16 @@ export class AuthService {
     await this.sendResetLink(user.email, token);
   }
 
+  async resetPassword(token: string, newPassword: string): Promise<void> {
+    const tokenEntity = await this.validatePasswordToken(token);
+    const user = tokenEntity.user;
+    
+    user.password = newPassword;
+    await this.userRepository.save(user);
+    
+    await this.consumePasswordToken(tokenEntity);
+  }
+
   async sendResetLink(email: string, token: string): Promise<void> {
     const appUrl = this.configService.get<string>('APP_URL', 'http://localhost:3000');
     const resetLink = `${appUrl}/reset-password?token=${token}`;
