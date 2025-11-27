@@ -7,6 +7,8 @@ import { User } from '../user/entities/user.entity';
 import { PasswordResetToken } from './entities/password-reset-token.entity';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { EmailService } from '../common/services/email.service';
+import { TemplateService } from '../common/services/template.service';
 
 @Module({
   imports: [
@@ -22,6 +24,6 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService],
+  providers: [AuthService, EmailService, TemplateService],
 })
 export class AuthModule {}

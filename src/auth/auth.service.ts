@@ -15,6 +15,9 @@ import { UserService } from '../user/user.service';
 import { RegisterDto } from './dtos/register.dto';
 import { LoginDto } from './dtos/login.dto';
 import { UserRole } from '../common/enums/user-role.enum';
+import { EmailService } from '../common/services/email.service';
+import { TemplateService } from '../common/services/template.service';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class AuthService {
@@ -24,6 +27,9 @@ export class AuthService {
     private tokenRepository: Repository<PasswordResetToken>,
     private jwtService: JwtService,
     private userService: UserService,
+    private emailService: EmailService,
+    private templateService: TemplateService,
+    private configService: ConfigService,
   ) {}
 
   async login(loginDto: LoginDto): Promise<{
@@ -118,7 +124,16 @@ export class AuthService {
   }
 
   async sendResetLink(email: string, token: string): Promise<void> {
-    return Promise.resolve();
+    const appUrl = this.configService.get<string>('APP_URL', 'http://localhost:3000');
+    const resetLink = `${appUrl}/reset-password?token=${token}`;
+    
+    const htmlContent = this.templateService.renderPasswordResetTemplate(resetLink);
+    
+    await this.emailService.sendEmail({
+      to: email,
+      subject: 'Réinitialisation de votre mot de passe - Broffee',
+      html: htmlContent,
+    });
   }
 
   async register(registerDto: RegisterDto): Promise<{
