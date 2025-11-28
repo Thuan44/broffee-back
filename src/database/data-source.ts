@@ -3,6 +3,7 @@ import { config } from 'dotenv';
 import { User } from '../user/entities/user.entity';
 import { Coffee } from '../coffee/entities/coffee.entity';
 import { Theme } from '../coffee/entities/theme.entity';
+import { PasswordResetToken } from '../auth/entities/password-reset-token.entity';
 import { join } from 'path';
 import { PasswordResetToken } from '../auth/entities/password-reset-token.entity';
 
