@@ -5,7 +5,6 @@ import { Coffee } from '../coffee/entities/coffee.entity';
 import { Theme } from '../coffee/entities/theme.entity';
 import { PasswordResetToken } from '../auth/entities/password-reset-token.entity';
 import { join } from 'path';
-import { PasswordResetToken } from '../auth/entities/password-reset-token.entity';
 
 config();
 
